@@ -1,0 +1,88 @@
+# S0 - single source of truth for the LST confidence-routed cascade project.
+# Every script and notebook reads its settings from here. Change numbers here, never in code.
+# Lines marked TODO(prof) still need Prof. Kumar's confirmation.
+
+project:
+  name: lst-cascade
+  earth_engine_project: "your-cloud-project-id"   # Google Cloud project registered for Earth Engine (noncommercial)
+  seed: 42
+  seeds_phase1: [42, 43, 44]                       # 3 seeds first; 5 seeds x 10 offsets only for key comparisons
+
+region:                                            # TODO(prof): confirm region box
+  name: north_india_igp
+  lat_min: 24.0
+  lat_max: 32.0
+  lon_min: 73.0
+  lon_max: 88.0
+  grid_deg: 0.1                                    # ERA5-Land native grid
+
+cells:
+  n_total: 300                                     # TODO(prof): confirm
+  holdout_fraction: 0.15                           # 45 cells, never trained on
+  buffer_ring: 1                                   # neighbours of hold-out cells are excluded too
+  strata: [landcover, elevation_band, aridity_class]
+  elevation_bands_m: [0, 300, 1000, 9000]          # low / mid / high
+  pilot_file: configs/pilot_cells.csv              # 20 pilot cells used in Phase 0
+
+time:
+  start: "2015-01-01"
+  end: "auto"                                      # latest available ERA5-Land day (about 3 months behind real time)
+  day_boundary: "IST"                              # UTC+5:30; pilot notebook still uses UTC days (DAILY_AGGR)
+  blocks:                                          # TODO(prof): contiguous vs interleaved years
+    A: [2015, 2016, 2017]                          # trains Stage 1
+    B: [2018, 2019, 2020]                          # trains Stage 2
+    C: [2021, 2022, 2023]                          # trains Stage 3
+  climatology_years: [2015, 2023]                  # E9 fitted on training years only
+  validation_year: 2024                            # thresholds tau, stage order
+  test_years: [2025, 2026]                         # touched once
+  embargo_days: 71                                 # = input_days + horizon_days
+  shifted_trials_weeks: [0, 8]                     # 10 offsets between these, later phases
+
+windows:
+  input_days: 64
+  horizon_days: 7
+  patch_days: 8                                    # 64 / 8 = 8 tokens
+  batch_size: 32
+
+target:
+  track: T2                                        # TODO(prof): T2 first (ERA5 skin temp), then T1 (MODIS LST)
+  T2:
+    source: ERA5-Land
+    variable: skin_temperature
+    hour_utc: 8                                    # about 13:30 IST, MODIS-Aqua-equivalent hour
+  T1:
+    source: MODIS MYD11A1 v061
+    min_clear_fraction: 0.5                        # E3
+    qc_rule: "bits0-1 == 00 OR (bits0-1 == 01 AND bits6-7 <= 01)"   # E2, confirm AND/OR
+
+inputs:                                            # TODO(prof): confirm channel list
+  met:                                             # ERA5-Land, daily
+    - target_anomaly_history                       # T2 skin-temp anomaly (T1: last valid MODIS anomaly + staleness)
+    - t2m_anomaly                                  # daily mean, degC
+    - ssrd_MJ                                      # daily sum, MJ/m2
+    - wind_ms                                      # E5
+    - q_gkg                                        # E6-E7
+    - tp_mm                                        # daily sum
+  cal: [doy_sin, doy_cos]                          # E8
+  sat: [modis_lst_anomaly, ndvi_causal, day_view_time, sat_mask]   # Phase 0 step 9 onwards
+  static: [elevation_z, landcover_onehot, aridity_class]
+
+baselines:
+  h0_mae_thresholds_C: [1.0, 1.5, 2.0]             # report all; H0 formally uses 1.0
+  h0_min_share: 0.5
+
+sources:                                           # Earth Engine collection IDs
+  era5_daily: ECMWF/ERA5_LAND/DAILY_AGGR
+  era5_hourly: ECMWF/ERA5_LAND/HOURLY
+  modis_lst_aqua: MODIS/061/MYD11A1
+  modis_lst_terra: MODIS/061/MOD11A1
+  modis_ndvi: MODIS/061/MOD13A2
+  landcover: MODIS/061/MCD12Q1
+  dem: USGS/SRTMGL1_003
+  era5_scale_m: 11132
+
+paths:
+  bronze: data/bronze
+  silver: data/silver
+  gold: data/gold
+  reports: reports
