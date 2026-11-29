@@ -1,0 +1,21 @@
+cell_id,lat,lon,note
+c01_delhi,28.6,77.2,urban plain
+c02_ludhiana,30.9,75.8,irrigated cropland
+c03_amritsar,31.6,74.9,irrigated cropland
+c04_chandigarh,30.7,76.8,foothill edge
+c05_hisar,29.2,75.7,semi-arid cropland
+c06_meerut,29.0,77.7,cropland
+c07_jaipur,26.9,75.8,semi-arid
+c08_jodhpur,26.3,73.0,arid
+c09_bikaner,28.0,73.3,arid / desert
+c10_agra,27.2,78.0,cropland
+c11_bareilly,28.4,79.4,cropland
+c12_lucknow,26.8,80.9,urban plain
+c13_kanpur,26.4,80.3,urban plain
+c14_prayagraj,25.4,81.8,cropland
+c15_varanasi,25.3,83.0,cropland
+c16_gorakhpur,26.8,83.4,humid cropland
+c17_patna,25.6,85.1,humid cropland
+c18_bhagalpur,25.2,87.0,humid cropland
+c19_dehradun,30.3,78.0,hills mid elevation
+c20_shimla,31.1,77.2,hills high elevation

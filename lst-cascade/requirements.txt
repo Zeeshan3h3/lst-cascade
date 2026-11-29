@@ -1,0 +1,9 @@
+earthengine-api
+pandas
+numpy
+matplotlib
+pyyaml
+requests
+xarray
+zarr
+torch
